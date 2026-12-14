@@ -11,6 +11,7 @@
 #include "esp_heap_caps.h"
 #include "esp_task_wdt.h"
 #include "esp_wifi.h"
+#include "esp_ota_ops.h"
 #include <functional>
 #include <string>
 #include <vector>
@@ -456,6 +457,20 @@ void startup_sound() {
  **  Where the devices are started and variables set
  *********************************************************************/
 void setup() {
+#if defined(STICKS3_DUAL_BOOT)
+    // Hold button B (GPIO12) while powering on to return to the custom
+    // StickS3 firmware stored in the app0 partition.
+    pinMode(12, INPUT_PULLUP);
+    delay(300);
+    if (digitalRead(12) == LOW) {
+        const esp_partition_t* app0 = esp_partition_find_first(
+            ESP_PARTITION_TYPE_APP, ESP_PARTITION_SUBTYPE_APP_OTA_0, "app0");
+        if (app0 != nullptr) {
+            esp_ota_set_boot_partition(app0);
+        }
+        ESP.restart();
+    }
+#endif
     Serial.setRxBufferSize(
         SAFE_STACK_BUFFER_SIZE / 4
     ); // Must be invoked before Serial.begin(). Default is 256 chars
